@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alcovia tool console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="identity" aria-label="Who you are acting as">
+    <div class="identity-main">
+      <p class="identity-lead">Acting as</p>
+      <h1 id="identity-name">Loading…</h1>
+      <p id="identity-detail" class="identity-detail"></p>
+    </div>
+    <div class="identity-controls">
+      <label>Role
+        <select id="role-select">
+          <option value="teen">Teen</option>
+          <option value="parent" selected>Parent</option>
+          <option value="coach">Coach</option>
+        </select>
+      </label>
+      <label>Person
+        <select id="caller-select"></select>
+      </label>
+      <label>Or type any caller id
+        <input id="caller-custom" placeholder="e.g. P999" autocomplete="off">
+      </label>
+    </div>
+    <div class="identity-side">
+      <p class="clock">Service time <strong id="service-now">–</strong></p>
+      <button id="reset-button" class="button button-quiet" type="button">Reset data</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" aria-selected="true" data-tab="tools">Try a tool</button>
+    <button role="tab" aria-selected="false" data-tab="suite">Test suite</button>
+    <button role="tab" aria-selected="false" data-tab="checks">My checks</button>
+    <button role="tab" aria-selected="false" data-tab="log">Action log</button>
+    <button role="tab" aria-selected="false" data-tab="reference">Tool reference</button>
+  </nav>
+
+  <main>
+    <section id="tab-tools" class="panel" role="tabpanel">
+      <div class="tools-layout">
+        <aside class="tool-list" aria-label="Tools">
+          <h2 class="list-heading">Read</h2>
+          <ul id="read-tools"></ul>
+          <h2 class="list-heading">Actions</h2>
+          <ul id="action-tools"></ul>
+        </aside>
+
+        <div class="tool-form-area">
+          <h2 id="tool-title" class="tool-title"></h2>
+          <p id="tool-description" class="tool-description"></p>
+          <form id="tool-form" novalidate>
+            <div id="tool-fields"></div>
+            <details class="raw">
+              <summary>Edit the raw request instead</summary>
+              <p class="hint">Use this to send arguments the form can't, such as unknown fields or wrong types.</p>
+              <textarea id="raw-args" rows="6" spellcheck="false"></textarea>
+              <label class="inline"><input type="checkbox" id="use-raw"> Send the raw arguments</label>
+            </details>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit" id="send-button">Send request</button>
+              <button class="button button-quiet" type="button" id="save-check-button" disabled>Save as a check</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="response-area" aria-live="polite">
+          <div class="response-head">
+            <h2>Response</h2>
+            <span id="response-badge" class="badge" hidden></span>
+          </div>
+          <p id="response-summary" class="response-summary">Send a request to see what the assistant would get back.</p>
+          <pre id="response-body" class="json" hidden></pre>
+          <details class="raw" id="request-details" hidden>
+            <summary>Request that was sent</summary>
+            <pre id="request-body" class="json"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-suite" class="panel" role="tabpanel" hidden>
+      <div class="suite-head">
+        <div>
+          <h2>Backend test suite</h2>
+          <p class="hint">Runs every file in <code>test/</code> on the server, the same as <code>npm test</code>. The run uses its own copy of the data, so your current state is not touched.</p>
+        </div>
+        <button class="button button-primary" id="run-suite-button" type="button">Run all tests</button>
+      </div>
+      <div id="suite-summary" class="suite-summary" hidden></div>
+      <div class="filters" id="suite-filters" hidden>
+        <label class="inline"><input type="radio" name="suite-filter" value="all" checked> All</label>
+        <label class="inline"><input type="radio" name="suite-filter" value="fail"> Failed only</label>
+        <input type="search" id="suite-search" placeholder="Filter by name">
+      </div>
+      <div id="suite-results"></div>
+    </section>
+
+    <section id="tab-checks" class="panel" role="tabpanel" hidden>
+      <div class="suite-head">
+        <div>
+          <h2>My checks</h2>
+          <p class="hint">Each check is one call and the outcome you expect. They are saved in this browser. Build one here, or press "Save as a check" after trying a tool.</p>
+        </div>
+        <div class="button-row">
+          <label class="inline"><input type="checkbox" id="reset-before-checks" checked> Reset data before each check</label>
+          <button class="button button-primary" id="run-checks-button" type="button">Run all checks</button>
+        </div>
+      </div>
+
+      <form id="check-form" class="check-form" novalidate>
+        <h3 id="check-form-title">New check</h3>
+        <div class="check-grid">
+          <label>Name<input id="check-name" required placeholder="A parent cannot see another family's roadmap"></label>
+          <label>Tool<select id="check-tool"></select></label>
+          <label>Role<select id="check-role"><option>teen</option><option>parent</option><option>coach</option></select></label>
+          <label>Caller id<input id="check-caller" required placeholder="P001"></label>
+          <label class="wide">Arguments (JSON)<textarea id="check-args" rows="3" spellcheck="false">{}</textarea></label>
+          <label>Expected outcome
+            <select id="check-expect">
+              <option value="ok">Succeeds</option>
+              <option value="forbidden">Refused: forbidden</option>
+              <option value="not_found">Refused: not_found</option>
+              <option value="invalid_request">Refused: invalid_request</option>
+              <option value="needs_clarification">Refused: needs_clarification</option>
+            </select>
+          </label>
+          <label class="wide">Response must contain (optional)<input id="check-contains" placeholder='e.g. "S003" or 2026-12-27T17:00:00+05:30'></label>
+        </div>
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">Save check</button>
+          <button class="button button-quiet" type="button" id="check-cancel" hidden>Cancel editing</button>
+          <span class="spacer"></span>
+          <button class="button button-quiet" type="button" id="export-checks">Export</button>
+          <label class="button button-quiet file-button">Import<input type="file" id="import-checks" accept="application/json" hidden></label>
+          <button class="button button-quiet" type="button" id="restore-examples">Add example checks</button>
+        </div>
+      </form>
+
+      <div id="checks-summary" class="suite-summary" hidden></div>
+      <ul id="checks-list" class="checks-list"></ul>
+    </section>
+
+    <section id="tab-log" class="panel" role="tabpanel" hidden>
+      <div class="suite-head">
+        <div>
+          <h2>Action log</h2>
+          <p class="hint">Every reschedule, escalation and feedback the service accepted, newest first. This is what <code>actions_log.jsonl</code> holds. Refused actions never appear here.</p>
+        </div>
+        <button class="button button-quiet" id="refresh-log" type="button">Refresh</button>
+      </div>
+      <div id="log-list"></div>
+    </section>
+
+    <section id="tab-reference" class="panel" role="tabpanel" hidden>
+      <div class="suite-head">
+        <div>
+          <h2>Tool reference</h2>
+          <p class="hint">Exactly what <code>GET /tools</code> returns: the descriptions and argument schemas a model reads to decide what to call.</p>
+        </div>
+      </div>
+      <div id="reference-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
